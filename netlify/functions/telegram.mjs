@@ -11,6 +11,8 @@ function iniciar(req) {
     token: process.env.BOT_TOKEN,
     ownerId: Number(process.env.OWNER_ID || 0),
     pausaHoras: Number(process.env.PAUSA_HORAS || 8),
+    sesionMin: Number(process.env.SESION_MINUTOS || 30),
+    pausaTrasPedido: process.env.PAUSA_TRAS_PEDIDO === "1",
     site: process.env.SITE_URL || process.env.URL || new URL(req.url).origin,
     store: {
       get: (k) => blobs.get(k, { type: "json" }),
