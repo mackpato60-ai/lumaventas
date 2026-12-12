@@ -186,13 +186,7 @@ export function crearBot({
           log.info(`Bot reactivado en el chat ${bm.chat.id}`);
           return;
         }
-        // escribiste TÚ desde tu Telegram (los mensajes que manda el propio bot también llegan aquí)
-        if (!(state.sent || []).includes(bm.message_id)) {
-          state.pausaHasta = ahora() + pausaHoras * 3600 * 1000;
-          state.uid = update.update_id;
-          await store.set(clave, state);
-          log.info(`Respondiste tú en el chat ${bm.chat.id}: bot en pausa ${pausaHoras} h`);
-        }
+        // escribiste TÚ desde tu Telegram: el bot NO se pausa (solo se pausa cuando el cliente pide asesor)
         return;
       }
       if (bm.from?.is_bot) return;

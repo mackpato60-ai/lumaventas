@@ -190,7 +190,7 @@ const TXT_ENVIO =
 const TXT_PAGO = "💳 Cuando cierres tu pedido, un asesor te escribe por este mismo chat para confirmar el stock " +
   "y coordinar el pago contigo. ¿Ya elegiste tu perfume?";
 const txtContacto = () => `📍 Luma Essence, Lima, Perú. Atendemos y tomamos tu pedido aquí mismo, por Telegram 😊\n📸 Catálogo: ${cfg.SITE}`;
-const TXT_ASESOR = "Claro 🙌 Ya avisé a un asesor: te responderá por este mismo chat en cuanto pueda.";
+const TXT_ASESOR = "Claro 🙌 Te estamos contactando con un asesor: te responderá por este mismo chat en unos minutos.";
 const TXT_TEMA_ASESOR = "Esa consulta te la responde mejor un asesor 🙌 Ya le avisé y te escribirá por este mismo chat.";
 export const TXT_SIN_TEXTO = "Recibí tu mensaje 🙌 Por aquí te ayudo mejor con texto: escribe el perfume o marca que buscas, " +
   "<b>menu</b> para ver opciones o <b>asesor</b> para hablar con una persona.";
