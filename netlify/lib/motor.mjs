@@ -193,7 +193,7 @@ const txtContacto = () => `📍 Luma Essence, Lima, Perú. Atendemos y tomamos t
 const TXT_ASESOR = "Claro 🙌 Ya avisé a un asesor: te responderá por este mismo chat en cuanto pueda.";
 const TXT_TEMA_ASESOR = "Esa consulta te la responde mejor un asesor 🙌 Ya le avisé y te escribirá por este mismo chat.";
 export const TXT_SIN_TEXTO = "Recibí tu mensaje 🙌 Por aquí te ayudo mejor con texto: escribe el perfume o marca que buscas, " +
-  "o <b>menu</b> para ver opciones. Un asesor también fue avisado.";
+  "<b>menu</b> para ver opciones o <b>asesor</b> para hablar con una persona.";
 const TXT_FORMATO =
   "✨<b>Importante Rellenar Todo</b>✨\n" +
   "Nombre:\nDNI:\nTelefono:\nDepartamento\nAgencia SHALOM:\n\n" +
@@ -220,6 +220,38 @@ export function buscar(cat, tokens) {
   const mejor = Math.max(...res.map(([s]) => s));
   if (mejor < Math.floor((tokens.length + 1) / 2)) return [];
   return res.filter(([s]) => s === mejor).map(([, d]) => d);
+}
+
+function distancia(a, b) {
+  const prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let diag = prev[0];
+    prev[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = prev[j];
+      prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diag = tmp;
+    }
+  }
+  return prev[b.length];
+}
+
+/** Corrige errores de tipeo ("hayas" -> "hawas") usando las palabras del catálogo. */
+export function corregir(cat, tokens) {
+  if (!cat._vocab) {
+    cat._vocab = new Set(cat.items.flatMap((d) => words(d.hay)).filter((w) => w.length >= 3));
+  }
+  return tokens.map((tk) => {
+    if (tk.length < 5 || isDigits(tk) || cat._vocab.has(tk)) return tk;
+    const max = 1; // solo un error de tipeo: así no inventa palabras
+    let mejor = tk, md = Infinity;
+    for (const w of cat._vocab) {
+      if (Math.abs(w.length - tk.length) > max) continue;
+      const d = distancia(tk, w);
+      if (d < md) { md = d; mejor = w; }
+    }
+    return md <= max ? mejor : tk;
+  });
 }
 
 function mostrar(ses, items, titulo, maximo = 10, ancla = "") {
@@ -512,20 +544,38 @@ function general(cat, t, texto, ws, ses) {
       const r = agregarPorNombre(cat, t, ses);
       if (r) return [r];
     }
-    let res = buscar(cat, sobrantes);
-    if (tipo === "M" || tipo === "F") {
-      const f = res.filter((d) => d.t === tipo);
-      res = f.length ? f : res;
+    const filtrar = (lista) => {
+      let r = lista;
+      if (tipo === "M" || tipo === "F") {
+        const f = r.filter((d) => d.t === tipo);
+        r = f.length ? f : r;
+      }
+      if (presupuesto) {
+        const f = r.filter((d) => d.p && d.p <= presupuesto);
+        r = f.length ? f : r;
+      }
+      return r;
+    };
+    let res = filtrar(buscar(cat, sobrantes));
+    let nota = "";
+    if (!res.length) { // quizá es un error de tipeo
+      const corr = corregir(cat, sobrantes);
+      if (corr.some((w, i) => w !== sobrantes[i])) {
+        res = filtrar(buscar(cat, corr));
+        if (res.length) nota = `No encontré «${sobrantes.join(" ")}», creo que buscas «${corr.join(" ")}» 😊\n\n`;
+      }
     }
-    if (presupuesto) {
-      const f = res.filter((d) => d.p && d.p <= presupuesto);
-      res = f.length ? f : res;
+    if (res.length === 1) {
+      const r = ficha(ses, res[0]);
+      r.texto = nota + r.texto;
+      return [r];
     }
-    if (res.length === 1) return [ficha(ses, res[0])];
     if (res.length) {
       const marcas = new Set(res.map((d) => d.b));
       const tit = marcas.size !== 1 ? `Encontré ${res.length} opciones:` : `Tengo ${res.length} de ${escape(res[0].b)}:`;
-      return [mostrar(ses, res, tit)];
+      const r = mostrar(ses, res, tit);
+      r.texto = nota + r.texto;
+      return [r];
     }
   }
 

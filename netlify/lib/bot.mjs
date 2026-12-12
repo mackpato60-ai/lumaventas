@@ -10,6 +10,8 @@ export function crearBot({
   token,
   ownerId = 0,
   pausaHoras = 8,
+  sesionMin = 30,        // minutos sin escribir tras los cuales el bot olvida el carrito
+  pausaTrasPedido = false, // true = el bot se calla al cerrarse un pedido
   site = M.SITE_DEFAULT,
   store,
   fetchFn = fetch,
@@ -66,7 +68,7 @@ export function crearBot({
   }
 
   // ------------------------------------------------------------ estado persistente
-  const claveChat = (bc, chat) => `chat/${bc}/${chat}`;
+  const claveChat = (bc, chat) => `chat2/${bc}/${chat}`;
   const owners = new Map(); // business_connection_id -> id del dueño
 
   async function duenoDe(bc) {
@@ -121,11 +123,13 @@ export function crearBot({
   // ------------------------------------------------------------ atender a un cliente
   async function contestar(m, state, owner = 0) {
     const catalogoActual = await catalogo();
+    if (state.ultimo && ahora() - state.ultimo > sesionMin * 60 * 1000) state.ses = null; // conversación nueva
+    state.ultimo = ahora();
     const ses = M.Sesion.desde(state.ses);
     const texto = m.text || m.caption;
     const respuestas = texto
       ? M.responder(catalogoActual, texto, ses)
-      : [new M.Respuesta(M.TXT_SIN_TEXTO, { asesor: true })];
+      : [new M.Respuesta(M.TXT_SIN_TEXTO)];
     state.sent = state.sent || [];
 
     try {
@@ -140,7 +144,7 @@ export function crearBot({
 
         if (r.pedido) await avisarDueno(owner, m, "NUEVO PEDIDO por Telegram", r.pedido);
         else if (r.asesor) await avisarDueno(owner, m, "Un cliente pide atención");
-        if ((r.pedido || r.asesor) && m.business_connection_id) {
+        if ((r.asesor || (r.pedido && pausaTrasPedido)) && m.business_connection_id) {
           state.pausaHasta = ahora() + pausaHoras * 3600 * 1000;
         }
       }
@@ -172,6 +176,16 @@ export function crearBot({
       if (update.update_id <= (state.uid || 0)) return; // reintento de Telegram: ya procesado
 
       if (bm.from && bm.from.id === owner) {
+        if ((bm.text || "").trim().toLowerCase() === "/bot") {
+          // el dueño escribió /bot en un chat: el bot vuelve a atender y olvida lo anterior
+          state.pausaHasta = 0;
+          state.ses = null;
+          state.uid = update.update_id;
+          await store.set(clave, state);
+          tg("deleteBusinessMessages", { business_connection_id: bc, message_ids: [bm.message_id] }).catch(() => {});
+          log.info(`Bot reactivado en el chat ${bm.chat.id}`);
+          return;
+        }
         // escribiste TÚ desde tu Telegram (los mensajes que manda el propio bot también llegan aquí)
         if (!(state.sent || []).includes(bm.message_id)) {
           state.pausaHasta = ahora() + pausaHoras * 3600 * 1000;
