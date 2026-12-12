@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon.png" sizes="48x48" type="image/png"><link rel="shortcut icon" href="favicon.ico"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Admin · Luma Essence</title>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ln:#e4e4e4;--mu:#767676;--sf:#f5f4f2;--ok:#000;--s:Jost,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font:300 1rem/1.5 var(--s);color:#000;background:#fff;border-top:4px solid #000;padding-top:env(safe-area-inset-top,0px)}
+button,input{font:inherit;color:inherit}
+.w{max-width:640px;margin:0 auto}
+.logo{font:500 1.2rem var(--s);letter-spacing:.2em;text-align:center;padding:26px 0 4px}
+.sub{text-align:center;font-size:.72rem;letter-spacing:.2em;color:var(--mu);text-transform:uppercase;margin-bottom:26px}
+#lg{padding:0 22px}
+#lg input{width:100%;border:0;border-bottom:1px solid #000;padding:12px 0;font-size:1rem;outline:0;margin-bottom:18px}
+.btn{width:100%;border:1px solid #000;background:#000;color:#fff;padding:14px;font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+.err{color:#000;font-size:.85rem;min-height:1.3em;margin-top:12px;text-align:center}
+#pn{display:none}
+.ah{position:sticky;top:0;background:#fff;border-bottom:1px solid #000;padding:12px 16px;z-index:2}
+.ah .t{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase}
+.ah .t a,.ah .t button{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;border:0;background:none;cursor:pointer;text-decoration:underline;padding:4px}
+.ah input{width:100%;border:0;border-bottom:1px solid #000;padding:8px 0;font-size:1rem;outline:0;margin-top:8px;background:none}
+#st{font-size:.75rem;color:var(--ok);min-height:1.2em;margin-top:6px}
+.ar{display:grid;grid-template-columns:78px 1fr;gap:12px;padding:12px 16px;border-bottom:1px solid var(--ln);align-items:center}
+.ai{position:relative;display:block;width:78px;height:78px;background:var(--sf);cursor:pointer;overflow:hidden}
+.ai img{width:100%;height:100%;object-fit:cover;display:block}
+.ai span{position:absolute;left:0;right:0;bottom:0;background:#000b;color:#fff;font-size:.6rem;text-align:center;padding:2px;letter-spacing:.08em}
+.ai.no{display:flex;align-items:center;justify-content:center;font-size:.65rem;color:var(--mu);text-align:center}
+.ar b{display:block;font-weight:500;font-size:.88rem;line-height:1.25}.ar small{color:var(--mu);font-size:.75rem}
+.af{display:flex;gap:8px;margin-top:6px}
+.af label{flex:1;font-size:.65rem;color:var(--mu);letter-spacing:.06em;text-transform:uppercase}
+.af input{width:100%;border:1px solid var(--ln);padding:8px;font-size:1rem;margin-top:2px;background:#fff}
+</style></head><body>
+<div class="w">
+ <div class="logo">LUMA ESSENCE</div><div class="sub">Panel de administración</div>
+ <div id="lg" style="display:none"><input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password" aria-label="Contraseña"><button class="btn" id="go">Entrar</button><div class="err" id="er"></div></div>
+ <div id="pn">
+  <div class="ah"><div class="t"><span>Productos</span><span><a href="/">Ver tienda</a> · <button id="out">Salir</button></span></div>
+  <input id="q" type="search" placeholder="Buscar producto" aria-label="Buscar producto"><div id="st"></div></div>
+  <div id="al"></div>
+ </div>
+</div>
+<script src="productos.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)},timers={};
+function applyOv(o){for(var k in o){var d=D[k];if(!d)continue;var v=o[k];if(v.p!==undefined)d.p=v.p;if(v.o!==undefined)d.o=v.o;if(v.img)IMGS[k]=v.img}}
+function api(u,opt){return fetch(u,Object.assign({credentials:"same-origin",cache:"no-store"},opt)).then(function(r){return r.json().then(function(j){if(r.status==401&&u!="/api/login"){show(false)}if(!r.ok)throw new Error(j.error||"Error");return j})})}
+function status(t,bad){var s=$("st");s.style.color=bad?"#000":"";s.textContent=t}
+function show(on){$("lg").style.display=on?"none":"block";$("pn").style.display=on?"block":"none";if(on){list()}}
+function list(){
+ var q=$("q").value.toLowerCase();
+ $("al").innerHTML=D.filter(function(d){return !q||(d.n+" "+d.b).toLowerCase().indexOf(q)>=0}).map(function(d){
+  var im=IMGS[d.id];
+  return'<div class="ar"><label class="ai'+(im?'':' no')+'">'+(im?'<img src="'+im+'" alt="">':'Sin foto')+'<span>CAMBIAR</span><input type="file" accept="image/*" hidden data-f="'+d.id+'"></label><div><b>'+d.n+'</b><small>'+d.b+'</small><div class="af"><label>Precio S/<input inputmode="decimal" data-p="'+d.id+'" value="'+(d.p||"")+'" placeholder="Consultar"></label><label>Antes S/<input inputmode="decimal" data-o="'+d.id+'" value="'+(d.o||"")+'" placeholder="—"></label></div></div></div>'}).join("")}
+function num(v){v=parseFloat(String(v).replace(",","."));return isNaN(v)||v<0?0:v}
+function save(k){clearTimeout(timers[k]);timers[k]=setTimeout(function(){
+ api("/api/producto",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:+k,p:D[k].p||0,o:D[k].o||0})}).then(function(){status("Guardado ✓")}).catch(function(e){status(e.message,1)})},500)}
+function shrink(file,cb){var r=new FileReader();r.onload=function(){var i=new Image();i.onload=function(){var s=Math.min(i.width,i.height),c=document.createElement("canvas");c.width=c.height=600;c.getContext("2d").drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,600,600);c.toBlob(cb,"image/jpeg",.82)};i.src=r.result};r.readAsDataURL(file)}
+$("go").onclick=function(){api("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("pw").value})}).then(function(){$("pw").value="";$("er").textContent="";show(true)}).catch(function(e){$("er").textContent=e.message})};
+$("pw").onkeydown=function(e){if(e.key=="Enter")$("go").click()};
+$("out").onclick=function(){api("/api/logout").then(function(){show(false)})};
+$("q").oninput=list;
+$("al").addEventListener("input",function(e){var t=e.target,k;
+ if(t.dataset.p!==undefined){k=t.dataset.p;D[k].p=num(t.value);save(k);status("Guardando…")}
+ else if(t.dataset.o!==undefined){k=t.dataset.o;D[k].o=num(t.value);save(k);status("Guardando…")}});
+$("al").addEventListener("change",function(e){var t=e.target;if(t.dataset.f===undefined||!t.files[0])return;var k=t.dataset.f;status("Subiendo imagen…");
+ shrink(t.files[0],function(b){fetch("/api/imagen?id="+k,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"image/jpeg"},body:b}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Error");return j})}).then(function(j){IMGS[k]=j.img;var l=t.parentNode;l.className="ai";l.innerHTML='<img src="'+j.img+'" alt=""><span>CAMBIAR</span>';l.appendChild(t);status("Imagen guardada ✓")}).catch(function(er){status(er.message,1)})})});
+fetch("/api/catalogo",{cache:"no-store"}).then(function(r){return r.json()}).then(applyOv).catch(function(){}).then(function(){return api("/api/session")}).then(function(s){show(s.ok)}).catch(function(){show(false)});
+</script></body></html>
